@@ -8,7 +8,7 @@
 狀態：v0.5.0（結果對應 NSA 六步指引並給出處置分類；盤點表加上憑證到期日、負責人與優先順序欄位；`--profile cnsa2` 加查弱曲線、ffdhe、非 CNSA 1.0 的 TLS 1.2 套件與 TLS 1.0／1.1；被動分析涵蓋 SSH KEXINIT 與 QUIC；CLI 與 MCP 伺服器的容器映像發布到 GHCR）。授權 Apache-2.0。
 
 - 線上檢測：https://pqc.cyberq.tw/ （不用安裝，一次檢查一個網域的 443 埠；即本專案的 `serve --public`，由 CyberQ 賽博客營運）
-- 容器映像：`ghcr.io/cyberqtw/pqc-doctor`（amd64 與 arm64，每個版本 tag 由 `.github/workflows/image.yml` 建置）
+- 容器映像：`ghcr.io/cyberqtw/pqc-doctor`（amd64 與 arm64，每個版本 tag 由 `.github/workflows/image.yml` 建置）。`X.Y.Z` 標籤不會變動；`latest`、`X.Y` 與 `X.Y.Z-YYYYMMDD` 每月 1 日以最新版本重建（`image-refresh.yml`），帶入 Alpine 的安全更新
 - 給 AI 代理人的 MCP 伺服器：[設定說明](https://cyberqtw.github.io/pqc-doctor/mcp.html)
 - [指引對照](https://cyberqtw.github.io/pqc-doctor/guidance.html)：掃描與盤點表可以替 NSA 六步指引、數位產業署《後量子密碼遷移指引》與金管會《金融業後量子密碼遷移參考指引》提供哪些資料
 - 專案網站：https://cyberqtw.github.io/pqc-doctor/ （修補知識庫、本機報告檢視器、[實測與教學](https://cyberqtw.github.io/pqc-doctor/tutorial.html)；英文版在 https://cyberqtw.github.io/pqc-doctor/en/ ；不做線上掃描；由 `site/build.py` 產生，`.github/workflows/pages.yml` 部署）
@@ -103,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: cyberqtw/pqc-doctor@v0.6.1
+      - uses: cyberqtw/pqc-doctor@v0.6.3
         with:
           args: scan -f /work/targets.txt --fail-on no-mlkem,cert-days=21 --html report.html --inventory inventory.csv
       - uses: actions/upload-artifact@v4
@@ -130,7 +130,7 @@ repo 以唯讀方式掛在 `/work`，報告寫到 `output-dir`（預設 `pqc-doc
 | 稽核紀錄 | `--audit-dir`，每天一個 JSONL（時間、來源 IP、網域、設定檔、狀態碼、原因或結果），保存 `--retention-days` 天（預設 30） |
 | 語言 | 依瀏覽器 Accept-Language：中文（繁體、簡體）顯示繁體中文，其他語言一律英文；頁面右上角可切換（`?lang=zh`、`?lang=en`）。報告、錯誤訊息與修補建議都有英文版（修補知識庫各條目的 `[en]` 表格） |
 | 版面與品牌 | 每頁有頁首（語言切換、GitHub 連結）與頁尾（GitHub、條款、版本）。`--brand-name`、`--brand-url` 在頁首頁尾顯示營運者並連回其網站；`--brand-dir` 目錄放 `logo.(png\|jpg\|webp)`（頁首與 favicon）與 `og.png`（1200×630 社群預覽圖，可用 `site/make_og.py` 產生），由 `/static/<檔名>` 提供；`--public-url https://pqc.example.com` 讓 og:url、og:image 用絕對網址。素材不在 repo 內，未設定就不顯示 |
-| 其他 | 只接受 POST 表單；GET 與 HEAD 可用於首頁、條款與靜態檔；`--base-path /pqc` 可掛在子路徑；條款與隱私說明在 `/terms`，聯絡方式由 `--contact` 設定；HTTP 請求的 User-Agent 為 `pqc-doctor/<版本> (+https://github.com/cyberqtw/pqc-doctor)` |
+| 其他 | 只接受 POST 表單；GET 與 HEAD 可用於首頁、條款與靜態檔；`--base-path /pqc` 可掛在子路徑；條款與隱私說明在 `/terms`，聯絡方式由 `--contact` 設定；`--research-ua "<User-Agent>"` 會加上 `/research` 頁，說明營運者的每週研究量測、顯示該 User-Agent 與退出方式；HTTP 請求的 User-Agent 為 `pqc-doctor/<版本> (+https://github.com/cyberqtw/pqc-doctor)` |
 
 ```bash
 docker run -d -p 127.0.0.1:8792:8792 -e PQC_TURNSTILE_SECRET=<secret> -v $PWD/audit:/audit \

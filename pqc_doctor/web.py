@@ -180,7 +180,7 @@ def load_brand(directory, lang="zh"):
 
 class PublicConfig:
     def __init__(self, guard, sitekey=None, trusted=("127.0.0.1/32", "::1/128"), contact="", base="",
-                 public_url="", brand_name="", brand_url="", assets=None):
+                 public_url="", brand_name="", brand_url="", assets=None, research_ua=""):
         self.guard = guard
         self.sitekey = sitekey
         self.trusted = [ipaddress.ip_network(c, strict=False) for c in trusted]
@@ -190,6 +190,7 @@ class PublicConfig:
         self.brand_name = brand_name
         self.brand_url = brand_url
         self.assets = assets or {}
+        self.research_ua = research_ua  # 有值才開 /research（每週研究量測說明），頁面顯示這個 User-Agent
 
 
 # 內部模式首頁。語言依 ?lang= 或 Accept-Language（i18n.pick）
@@ -269,10 +270,10 @@ button:disabled,button:disabled:hover{background:#64748b;border-color:#64748b;cu
 TXT = {
     "zh": {"hl": "zh-Hant", "name": "PQC 檢測", "locale": "zh_TW", "alt_locale": "en_US",
            "desc": "檢查網站的 TLS 是否支援後量子金鑰交換（ML-KEM），並提供經 lab 實測的修補建議。",
-           "by": "由 {name} 提供", "github": "GitHub", "terms": "使用條款與隱私說明",            "foot_src": "開源專案", "back": "返回", "sep": "｜", "err_title": "無法檢測", "again": "重新檢測"},
+           "by": "由 {name} 提供", "github": "GitHub", "terms": "使用條款與隱私說明", "research": "研究量測說明", "foot_src": "開源專案", "back": "返回", "sep": "｜", "err_title": "無法檢測", "again": "重新檢測"},
     "en": {"hl": "en", "name": "PQC Check", "locale": "en_US", "alt_locale": "zh_TW",
            "desc": "Check whether a website's TLS supports post-quantum key exchange (ML-KEM) and get lab-tested remediation advice.",
-           "by": "by {name}", "github": "GitHub", "terms": "Terms and privacy",            "foot_src": "Open source", "back": "Back", "sep": " | ", "err_title": "Cannot check", "again": "Check another site"},
+           "by": "by {name}", "github": "GitHub", "terms": "Terms and privacy", "research": "Research scans", "foot_src": "Open source", "back": "Back", "sep": " | ", "err_title": "Cannot check", "again": "Check another site"},
 }
 
 # 首頁檢測按鈕：label 平常、busy 送出後、wait 人機驗證完成前的提示
@@ -322,7 +323,7 @@ TERMS = {"zh": """<p class="back"><a href="{base}/?lang=zh">返回</a></p><h1>�
 <h2>紀錄與保存</h2>
 <p>為了防止濫用，本服務記錄來源 IP、時間、檢測的網域與結果代碼，保存 {days} 天後自動刪除，不做其他用途。人機驗證由 Cloudflare Turnstile 提供。{pass_note}</p>
 <h2>不想被檢測</h2>
-<p>網站管理者如果不希望網域被本服務檢測，請聯絡：<!--email_off-->{contact}<!--/email_off-->。我們會把網域加入排除名單。</p>
+<p>網站管理者如果不希望網域被本服務檢測，請聯絡：<!--email_off-->{contact}<!--/email_off-->。我們會把網域加入排除名單。{research_note}</p>
 <p class="mut">pqc-doctor {ver}｜Apache-2.0｜原始碼：<a href="{repo}">{repo}</a></p>""",
 "en": """<p class="back"><a href="{base}/?lang=en">Back</a></p><h1>Terms of use and privacy notice</h1>
 <h2>Purpose and limits</h2><ul>
@@ -334,8 +335,40 @@ TERMS = {"zh": """<p class="back"><a href="{base}/?lang=zh">返回</a></p><h1>�
 <h2>Logging and retention</h2>
 <p>To prevent abuse, this service logs the source IP address, time, domain checked and result code. Logs are deleted automatically after {days} days and are not used for anything else. Human verification is provided by Cloudflare Turnstile.{pass_note}</p>
 <h2>Opting out</h2>
-<p>If you manage a website and do not want its domain checked by this service, contact <!--email_off-->{contact}<!--/email_off-->. We will add the domain to the exclusion list.</p>
+<p>If you manage a website and do not want its domain checked by this service, contact <!--email_off-->{contact}<!--/email_off-->. We will add the domain to the exclusion list.{research_note}</p>
 <p class="mut">pqc-doctor {ver} | Apache-2.0 | Source: <a href="{repo}">{repo}</a></p>"""}
+
+# 每週研究量測的說明與退出方式；serve --public --research-ua 才開
+RESEARCH = {"zh": """<p class="back"><a href="{base}/?lang=zh">返回</a></p><h1>研究量測說明</h1>
+<p>本專案每週量測一次網站對後量子金鑰交換（ML-KEM）的支援情況，作為學術研究與公開統計的資料。量測對象是公開排行榜與公開名錄中的網域，包括 Tranco 全球前 1 萬、Chrome UX Report 台灣前 1 萬、政府機關、大專校院、上市櫃公司與金融機構的網站，以及公開的 API 服務。</p>
+<h2>量測做什麼</h2><ul>
+<li>每週日 05:15（台灣時間）開始，約一個半小時完成，目前從台灣的固定網路位置進行。</li>
+<li>每個網域對 443 埠進行 1 到 3 次 TLS 握手，只記錄伺服器選擇的協定版本、金鑰交換群組與憑證演算法，握手完成即中斷，不送出應用資料。連線逾時會隔 2 秒重試一次；網域本身連不上時改試 www. 開頭的網址。</li>
+<li>另外送出一次 HTTP HEAD 請求，讀取回應標頭以判斷是否經過 CDN，不讀取頁面內容、不嘗試登入、不測試任何漏洞。</li>
+<li>對同一個 IP 位址最多同時 2 條連線。</li>
+<li>HTTP 請求的 User-Agent 為：<code><!--email_off-->{ua}<!--/email_off--></code></li></ul>
+<h2>資料用途</h2>
+<p>只發表彙總統計（例如各類網站支援 ML-KEM 的比例），不公開個別網域的結果。原始資料只用於研究。</p>
+<h2>退出量測</h2>
+<p>網站管理者如果不希望網域被量測，請寫信到 <!--email_off-->{contact}<!--/email_off-->，註明網域即可。我們會把網域（含其子網域）加入排除名單，下一輪量測起不再連線，也會一併加入本站線上檢測的排除名單。</p>
+<p class="mut">量測使用開源專案 <a href="{repo}">pqc-doctor</a>（Apache-2.0）的 TLS 探測程式。</p>""",
+"en": """<p class="back"><a href="{base}/?lang=en">Back</a></p><h1>Research scans</h1>
+<p>This project measures once a week how many websites support post-quantum key exchange (ML-KEM), for academic research and public statistics. The domains come from public rankings and public directories: the Tranco global top 10,000, the Chrome UX Report top 10,000 for Taiwan, websites of government agencies, universities, listed companies and financial institutions in Taiwan, and public API services.</p>
+<h2>What the scan does</h2><ul>
+<li>It starts every Sunday at 05:15 Taiwan time (Saturday 21:15 UTC) and takes about an hour and a half. It currently runs from a fixed network location in Taiwan.</li>
+<li>Each domain receives 1 to 3 TLS handshakes on port 443. Only the protocol version, key exchange group and certificate algorithms are recorded; the connection is closed once the handshake completes and no application data is sent. A connection that times out is retried once after 2 seconds, and if the domain itself cannot be reached, the www. name is tried instead.</li>
+<li>One HTTP HEAD request is also sent to read the response headers, to tell whether the site is behind a CDN. No page content is read, no login is attempted and no vulnerabilities are tested.</li>
+<li>At most 2 connections are open to the same IP address at a time.</li>
+<li>The User-Agent of the HTTP request is: <code><!--email_off-->{ua}<!--/email_off--></code></li></ul>
+<h2>How the data is used</h2>
+<p>Only aggregate statistics are published (for example, the share of each group of websites that supports ML-KEM). Results for individual domains are not published. Raw data is used for research only.</p>
+<h2>Opting out</h2>
+<p>If you manage a website and do not want its domain to be scanned, email <!--email_off-->{contact}<!--/email_off--> with the domain name. We will add the domain and its subdomains to the exclusion list, and it will not be contacted from the next scan on. It will also be added to the exclusion list of the online checker on this site.</p>
+<p class="mut">The scan uses the TLS probe of the open-source <a href="{repo}">pqc-doctor</a> project (Apache-2.0).</p>"""}
+
+# 條款頁「不想被檢測」段落尾端，有開 /research 才加
+RESEARCH_NOTE = {"zh": '每週研究量測的說明與退出方式見<a href="{base}/research?lang=zh">研究量測說明</a>。',
+                 "en": ' For the weekly research scan and how to opt out of it, see <a href="{base}/research?lang=en">research scans</a>.'}
 
 # 條款頁的通行證 cookie 說明（--pass-minutes 0 時不顯示）
 PASS_NOTE = {"zh": "驗證通過後，本服務會設定名為 pqc_pass 的 cookie，有效 {pass_min} 分鐘，只用來在這段期間內免除重複驗證；內容是到期時間與簽章，不含個人資料。", "en": " After you pass it, this service sets a cookie named pqc_pass that is valid for {pass_min} minutes and is only used to skip repeated verification during that time; it holds an expiry time and a signature, and no personal data."}
@@ -440,7 +473,9 @@ def make_handler(policy, limiter, pub=None):
                 foot.append(f'<a href="{e(pub.brand_url)}">{e(brand)}</a>')
             foot += [f'{t["foot_src"]}：<a href="{REPO_URL}">cyberqtw/pqc-doctor</a>' if lang == "zh"
                      else f'{t["foot_src"]}: <a href="{REPO_URL}">cyberqtw/pqc-doctor</a>',
-                     f'<a href="{ebase}/terms?lang={lang}">{t["terms"]}</a>', f"pqc-doctor {e(__version__)}"]
+                     f'<a href="{ebase}/terms?lang={lang}">{t["terms"]}</a>',
+                     *([f'<a href="{ebase}/research?lang={lang}">{t["research"]}</a>'] if pub.research_ua else []),
+                     f"pqc-doctor {e(__version__)}"]
             return ("".join(head) + "</head><body>" + top + f'<main class="wrap">{body}</main>'
                     + f'<footer class="site"><div class="wrap">{sep.join(foot)}</div></footer></body></html>')
 
@@ -484,9 +519,17 @@ def make_handler(policy, limiter, pub=None):
             unset = "(not set)" if lang == "en" else "（未設定）"
             body = TERMS[lang].format(base=ebase, ip10=g.ip_short.limit, ipday=g.ip_long.limit, tday=g.target_day.limit,
                                       days=g.retention_days, contact=html.escape(pub.contact or unset), ver=__version__, repo=REPO_URL,
-                                      pass_note=PASS_NOTE[lang].format(pass_min=g.pass_ttl // 60) if g.pass_ttl > 0 else "")
+                                      pass_note=PASS_NOTE[lang].format(pass_min=g.pass_ttl // 60) if g.pass_ttl > 0 else "",
+                                      research_note=RESEARCH_NOTE[lang].format(base=ebase) if pub.research_ua else "")
             title = "Terms of use and privacy notice" if lang == "en" else "使用條款與隱私說明"
             return self._shell(lang, f"{title}{TXT[lang]['sep']}{TXT[lang]['name']}", body, "/terms")
+
+        def _research_page(self, lang):
+            unset = "(not set)" if lang == "en" else "（未設定）"
+            body = RESEARCH[lang].format(base=ebase, ua=html.escape(pub.research_ua), contact=html.escape(pub.contact or unset),
+                                         repo=REPO_URL)
+            title = "Research scans" if lang == "en" else "研究量測說明"
+            return self._shell(lang, f"{title}{TXT[lang]['sep']}{TXT[lang]['name']}", body, "/research")
 
         # ---- 共用 ----
 
@@ -568,6 +611,8 @@ def make_handler(policy, limiter, pub=None):
                     return self._send(200, self._public_page(lang), "text/html; charset=utf-8")
                 if path == "/terms":
                     return self._send(200, self._terms_page(lang), "text/html; charset=utf-8")
+                if path == "/research" and pub.research_ua:
+                    return self._send(200, self._research_page(lang), "text/html; charset=utf-8")
                 if path.startswith("/static/") or path == "/favicon.ico":
                     if not self._asset(path):
                         return self._error(404, "not found", True)

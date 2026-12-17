@@ -1,3 +1,4 @@
+import html
 import http.client
 import json
 import os
@@ -362,6 +363,31 @@ class LangTests(HTTPTests):
         self.assertEqual(logs[-1]["lang"], "en")
 
 
+    def test_research_page(self):
+        st, _, _ = self.req("GET", "/pqc/research?lang=zh")
+        self.assertEqual(st, 404, "沒設 --research-ua 時不開")
+        self.assertNotIn("/research", self.req("GET", "/pqc/terms?lang=zh")[1])
+        self.pub.research_ua = "pqc-survey (test; opt-out: abuse@example.org)"
+        for lang, want in (("zh", "研究量測說明"), ("en", "Research scans")):
+            st, body, h = self.req("GET", f"/pqc/research?lang={lang}")
+            self.assertEqual(st, 200)
+            self.assertIn(f"<h1>{want}</h1>", body)
+            self.assertIn("<!--email_off-->abuse@example.org<!--/email_off-->", body)
+            # User-Agent 含信箱時 Cloudflare Email Obfuscation 會改寫，要包在 email_off 裡
+            self.assertIn(f"<code><!--email_off-->{html.escape(self.pub.research_ua)}<!--/email_off--></code>", body)
+            self.assertIn(f'href="/pqc/?lang={lang}"', body)
+            self.assertEqual(h["Content-Security-Policy"], self.req("GET", f"/pqc/terms?lang={lang}")[2]["Content-Security-Policy"])
+            # 每頁頁尾與條款頁都連到 /research
+            self.assertIn(f'href="/pqc/research?lang={lang}"', self.req("GET", f"/pqc/?lang={lang}")[1])
+            self.assertIn(f'href="/pqc/research?lang={lang}"', self.req("GET", f"/pqc/terms?lang={lang}")[1].split("<footer")[0])
+        self.assertEqual(self.scans, [])
+
+    def test_research_ua_matches_survey(self):
+        compose = pathlib.Path(__file__).resolve().parent.parent / "survey" / "compose.yaml"
+        if not compose.exists():
+            self.skipTest("survey/ 不在這個分支")
+        self.assertIn("info and opt-out: https://pqc.cyberq.tw/research", compose.read_text())
+
 class BrandTests(HTTPTests):
     """品牌素材、og 標籤、頁首頁尾、HEAD、「。」後空白。"""
 
@@ -374,6 +400,7 @@ class BrandTests(HTTPTests):
         self.pub.brand_name = "Example Lab"
         self.pub.brand_url = "https://example.org/"
         self.pub.assets = web.load_brand(self.brand.name)
+        self.pub.research_ua = "pqc-survey (test)"
 
     def tearDown(self):
         super().tearDown()
@@ -383,6 +410,7 @@ class BrandTests(HTTPTests):
         for lang in ("zh", "en"):
             yield lang, "home", self.req("GET", f"/pqc/?lang={lang}")
             yield lang, "terms", self.req("GET", f"/pqc/terms?lang={lang}")
+            yield lang, "research", self.req("GET", f"/pqc/research?lang={lang}")
             yield lang, "report", self.req("POST", "/pqc/scan", {"target": "example.com", "lang": lang, "cf-turnstile-response": "good"})
             yield lang, "error", self.req("POST", "/pqc/scan", {"target": "1.1.1.1", "lang": lang, "cf-turnstile-response": "good"})
 
@@ -422,7 +450,7 @@ class BrandTests(HTTPTests):
         self.assertIn('href="https://github.com/cyberqtw/pqc-doctor"', body)
 
     def test_head(self):
-        for p in ("/pqc/", "/pqc/terms", "/pqc/healthz", "/pqc/static/og.png"):
+        for p in ("/pqc/", "/pqc/terms", "/pqc/research", "/pqc/healthz", "/pqc/static/og.png"):
             st, body, h = self.req("HEAD", p)
             self.assertEqual(st, 200, p)
             self.assertEqual(body, "", p)

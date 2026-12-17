@@ -1,0 +1,14 @@
+# 每週檢查 GitHub Actions 與 Dockerfile 基底映像的新版本，開 PR 供審核（程式本身只用標準庫，沒有 pip 相依）
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
