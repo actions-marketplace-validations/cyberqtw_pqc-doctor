@@ -17,7 +17,7 @@ inputs:
     default: pqc-doctor-out
   image:
     description: Container image to run
-    default: ghcr.io/cyberqtw/pqc-doctor:0.6.2
+    default: ghcr.io/cyberqtw/pqc-doctor:0.6.3
 runs:
   using: composite
   steps:

@@ -346,7 +346,7 @@ RESEARCH = {"zh": """<p class="back"><a href="{base}/?lang=zh">返回</a></p><h1
 <li>每個網域對 443 埠進行 1 到 3 次 TLS 握手，只記錄伺服器選擇的協定版本、金鑰交換群組與憑證演算法，握手完成即中斷，不送出應用資料。連線逾時會隔 2 秒重試一次；網域本身連不上時改試 www. 開頭的網址。</li>
 <li>另外送出一次 HTTP HEAD 請求，讀取回應標頭以判斷是否經過 CDN，不讀取頁面內容、不嘗試登入、不測試任何漏洞。</li>
 <li>對同一個 IP 位址最多同時 2 條連線。</li>
-<li>HTTP 請求的 User-Agent 為：<code>{ua}</code></li></ul>
+<li>HTTP 請求的 User-Agent 為：<code><!--email_off-->{ua}<!--/email_off--></code></li></ul>
 <h2>資料用途</h2>
 <p>只發表彙總統計（例如各類網站支援 ML-KEM 的比例），不公開個別網域的結果。原始資料只用於研究。</p>
 <h2>退出量測</h2>
@@ -359,7 +359,7 @@ RESEARCH = {"zh": """<p class="back"><a href="{base}/?lang=zh">返回</a></p><h1
 <li>Each domain receives 1 to 3 TLS handshakes on port 443. Only the protocol version, key exchange group and certificate algorithms are recorded; the connection is closed once the handshake completes and no application data is sent. A connection that times out is retried once after 2 seconds, and if the domain itself cannot be reached, the www. name is tried instead.</li>
 <li>One HTTP HEAD request is also sent to read the response headers, to tell whether the site is behind a CDN. No page content is read, no login is attempted and no vulnerabilities are tested.</li>
 <li>At most 2 connections are open to the same IP address at a time.</li>
-<li>The User-Agent of the HTTP request is: <code>{ua}</code></li></ul>
+<li>The User-Agent of the HTTP request is: <code><!--email_off-->{ua}<!--/email_off--></code></li></ul>
 <h2>How the data is used</h2>
 <p>Only aggregate statistics are published (for example, the share of each group of websites that supports ML-KEM). Results for individual domains are not published. Raw data is used for research only.</p>
 <h2>Opting out</h2>

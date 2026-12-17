@@ -373,7 +373,8 @@ class LangTests(HTTPTests):
             self.assertEqual(st, 200)
             self.assertIn(f"<h1>{want}</h1>", body)
             self.assertIn("<!--email_off-->abuse@example.org<!--/email_off-->", body)
-            self.assertIn(f"<code>{html.escape(self.pub.research_ua)}</code>", body)
+            # User-Agent 含信箱時 Cloudflare Email Obfuscation 會改寫，要包在 email_off 裡
+            self.assertIn(f"<code><!--email_off-->{html.escape(self.pub.research_ua)}<!--/email_off--></code>", body)
             self.assertIn(f'href="/pqc/?lang={lang}"', body)
             self.assertEqual(h["Content-Security-Policy"], self.req("GET", f"/pqc/terms?lang={lang}")[2]["Content-Security-Policy"])
             # 每頁頁尾與條款頁都連到 /research
