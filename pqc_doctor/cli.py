@@ -46,6 +46,7 @@ MSG = {
         "public_url": "公開網址（例如 https://pqc.example.com），用於 og:url 與 og:image 的絕對網址",
         "brand_name": "營運者名稱，顯示在頁首與頁尾", "brand_url": "營運者網站，頁首與頁尾連結",
         "brand_dir": "品牌素材目錄：logo.(png|jpg|webp) 顯示在頁首與當 favicon，og.png（1200×630）當社群預覽圖",
+        "research_ua": "開啟 /research 研究量測說明頁（每週研究量測的做法與退出方式），值是量測用的 User-Agent，顯示在頁面上",
         "mcp": "以 stdio 啟動 MCP 伺服器",
         "cbom": "輸出 CycloneDX 1.6 CBOM（JSON）：協定、演算法、憑證與公鑰元件，判定結果放在 pqc-doctor: 開頭的 properties",
         "moda": "輸出數產署《後量子密碼遷移指引》格式的加密資產清單（CSV，含 Excel 用的 BOM）；資料位置、機密性等欄位留給組織填寫",
@@ -91,6 +92,7 @@ MSG = {
         "public_url": "public URL (for example https://pqc.example.com), used for absolute og:url and og:image",
         "brand_name": "operator name, shown in the header and footer", "brand_url": "operator website, linked from the header and footer",
         "brand_dir": "brand asset directory: logo.(png|jpg|webp) for the header and favicon, og.png (1200x630) for social previews",
+        "research_ua": "enable the /research page (what the weekly research scan does and how to opt out); the value is the User-Agent the scan uses, shown on the page",
         "mcp": "start the MCP server on stdio",
         "cbom": "write a CycloneDX 1.6 CBOM (JSON): protocol, algorithm, certificate and public key components, with the verdicts in properties named pqc-doctor:*",
         "moda": "write a cryptographic inventory in the layout of Taiwan's MODA post-quantum migration guideline (CSV with a BOM for Excel); data location, confidentiality and similar columns are left for the organization",
@@ -331,7 +333,7 @@ def cmd_serve(args):
         pub = web.PublicConfig(guard, sitekey=args.turnstile_sitekey if secret else None,
                                trusted=args.trust_proxy or ["127.0.0.1/32", "::1/128"], contact=args.contact, base=base,
                                public_url=public_url, brand_name=args.brand_name, brand_url=args.brand_url,
-                               assets=web.load_brand(args.brand_dir, args.lang))
+                               assets=web.load_brand(args.brand_dir, args.lang), research_ua=args.research_ua)
     web.serve(args.bind, args.port, args.allow, pub=pub, lang=args.lang)
 
 
@@ -422,6 +424,7 @@ def main(argv=None):
     p.add_argument("--brand-name", default="", help=m["brand_name"])
     p.add_argument("--brand-url", default="", help=m["brand_url"])
     p.add_argument("--brand-dir", help=m["brand_dir"])
+    p.add_argument("--research-ua", default="", help=m["research_ua"])
     p.set_defaults(fn=cmd_serve)
 
     p = add("mcp", "mcp")
